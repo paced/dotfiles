@@ -1,11 +1,13 @@
 #
-# Defines environment variables.
+# zshenv: executed always
 #
-# Authors:
-#   Sorin Ionescu <sorin.ionescu@gmail.com>
+# Rule of thumb: Unless zsh-specific, put it in the env.sh files and not here.
 #
 
-# Ensure that a non-login, non-interactive shell has a defined environment.
-if [[ "$SHLVL" -eq 1 && ! -o LOGIN && -s "${ZDOTDIR:-$HOME}/.zprofile" ]]; then
-  source "${ZDOTDIR:-$HOME}/.zprofile"
+# Guarantee PATH array uniqueness.
+typeset -gU cdpath fpath mailpath path
+
+# Source env.sh files.
+if [ -f "$HOME/.config/shell/env.sh" ]; then
+  source "$HOME/.config/shell/env.sh"
 fi

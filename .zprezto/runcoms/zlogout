@@ -1,1 +1,7 @@
-
+#
+# zlogout: Executed on exit of an interactive login session
+#
+# Reminder: that means when exiting SSH or when closing a terminal.
+#
+# As a rule of thumb, don't add anything in here.
+#

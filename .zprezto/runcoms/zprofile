@@ -1,48 +1,26 @@
-# Browsers
+#
+# zprofile: executed once per login session before zshrc
+#
+# Warning: .zprofile and -profile prefixed shell configurations are confusing and unintuitive.
+# Anything that can go somewhere else should go somewhere else.
+#
+# See .config/env.sh and platform-specific files.
+#
 
-export BROWSER="firefox-developer"
-
-# Editors
-
-export EDITOR='vim'
-export VISUAL='vim'
-export PAGER='less'
-
-# Language
-
-if [[ -z "$LANG" ]]; then
-  export LANG='en_AU.UTF-8'
+#
+# macOS: /etc/zprofile runs path_helper, which moves /usr/bin ahead of /opt/homebrew/bin. Re-assert
+# the Homebrew/MacPorts order after it.
+#
+# Why: /etc/zprofile's path_helper reruns after env.sh and moves /usr/bin ahead, so only a later zsh
+# file can reorder.
+#
+if [[ "$OSTYPE" == darwin* ]]; then
+  typeset -gU path
+  path=(
+    /opt/homebrew/bin(N)
+    /opt/homebrew/sbin(N)
+    /opt/local/bin(N)
+    /opt/local/sbin(N)
+    $path
+  )
 fi
-
-# Paths
-
-# Ensure path arrays do not contain duplicates.
-typeset -gU cdpath fpath mailpath path
-
-# Set the list of directories that Zsh searches for programs.
-path=(
-  /usr/local/{bin,sbin}
-  $path
-)
-
-# Less
-
-export LESS='-F -g -i -M -R -S -w -X -z-4'
-
-# Set the Less input preprocessor.
-if (( $#commands[(i)lesspipe(|.sh)] )); then
-  export LESSOPEN="| /usr/bin/env $commands[(i)lesspipe(|.sh)] %s 2>&-"
-fi
-
-# Temporary Files
-
-if [[ ! -d "$TMPDIR" ]]; then
-  export TMPDIR="/tmp/$LOGNAME"
-  mkdir -p -m 700 "$TMPDIR"
-fi
-
-TMPPREFIX="${TMPDIR%/}/zsh"
-
-# Start X.
-
-startx

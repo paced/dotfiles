@@ -1,43 +1,25 @@
-# Source Prezto.
+#
+# zshrc: interactive shell config
+#
+# Rule of thumb: only add what a human at a prompt needs and an agent or script should not run that
+# does not belong in .zprofile nor .zlogin.
+#
+# All changes here must have a reason for being not in the env.sh files.
+#
 
+# Prezto
+# Why: needed for non-login interactive terminals, and zsh-only.
 if [[ -s "${ZDOTDIR:-$HOME}/.zprezto/init.zsh" ]]; then
   source "${ZDOTDIR:-$HOME}/.zprezto/init.zsh"
 fi
 
 # Aliases
+# Why: scripts and agents require precision, or these are of no benefit to automata.
+alias npm="pnpm"
+alias cat="bat"
 
-alias testnet="ping www.google.com -c 3"
-alias sudo="sudo "
-alias cd="cd "
-alias fuck="echo Sorry."
-alias l="ls -la"
-alias dm="xrandr --output LVDS1 --auto --left-of VGA1 --primary && ./.fehbg"
-
-# Ranger CD
-function ranger-cd {
-    tempfile=$(mktemp)
-    \ranger --choosedir="$tempfile" "${@:-$(pwd)}" < $TTY
-    test -f "$tempfile" &&
-    if [ "$(cat -- "$tempfile")" != "$(echo -n `pwd`)" ]; then
-        cd -- "$(cat "$tempfile")"
-    fi
-    rm -f -- "$tempfile"
-}
-
-function carry-ranger-cd {
-    ranger-cd
-    VISUAL=true zle edit-command-line
-}
-
-autoload -z edit-command-line
-zle -N edit-command-line
-zle -N carry-ranger-cd
-
-bindkey '^E' carry-ranger-cd
-
-export NVM_DIR="/home/paced/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"  # This loads nvm
-
-# Include my own scripts in $HOME/.bin
-
-export PATH=$PATH:$HOME/.bin
+# GPG
+# Why: pinentry needs a real tty, so only an interactive terminal may set it.
+if GPG_TTY=$(tty 2>/dev/null); then
+  export GPG_TTY
+fi
