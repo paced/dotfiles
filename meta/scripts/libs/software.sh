@@ -140,6 +140,53 @@ software_entry_tool() {
     esac
 }
 
+brew_cache_loaded=0
+brew_formulae=()
+brew_casks=()
+
+# Load installed brew formulae and casks once per process; launching brew per entry is slow.
+software_brew_load() {
+    local name
+
+    [ "$brew_cache_loaded" -eq 1 ] && return 0
+
+    brew_cache_loaded=1
+    brew_formulae=()
+    brew_casks=()
+
+    if ! command -v brew >/dev/null 2>&1; then
+        return 0
+    fi
+
+    while IFS= read -r name; do
+        [ -n "$name" ] && brew_formulae+=("$name")
+    done < <(brew list --formula 2>/dev/null || true)
+
+    while IFS= read -r name; do
+        [ -n "$name" ] && brew_casks+=("$name")
+    done < <(brew list --cask 2>/dev/null || true)
+}
+
+software_brew_installed() {
+    local entry="$1" item
+
+    software_brew_load
+
+    if [ "${#brew_formulae[@]}" -gt 0 ]; then
+        for item in "${brew_formulae[@]}"; do
+            [ "$item" = "$entry" ] && return 0
+        done
+    fi
+
+    if [ "${#brew_casks[@]}" -gt 0 ]; then
+        for item in "${brew_casks[@]}"; do
+            [ "$item" = "$entry" ] && return 0
+        done
+    fi
+
+    return 1
+}
+
 software_installed() {
     local manager="$1" entry="$2" tool
 
@@ -159,8 +206,7 @@ software_installed() {
                 return 1
             fi
 
-            brew list --formula "$entry" >/dev/null 2>&1 \
-                || brew list --cask "$entry" >/dev/null 2>&1
+            software_brew_installed "$entry"
             ;;
         go|pnpm|uv-tool)
             command -v "$tool" >/dev/null 2>&1
@@ -203,6 +249,8 @@ software_install_entry() {
                 warn "cannot install $entry: brew is not installed"
                 return 1
             fi
+
+            brew_cache_loaded=0
 
             if brew info --formula "$entry" >/dev/null 2>&1; then
                 software_run brew install "$entry"
