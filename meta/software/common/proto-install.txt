@@ -1,0 +1,1 @@
+# See .proto/.prototools instead; the script ignores this file.

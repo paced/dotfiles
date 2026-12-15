@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+#
+# Betterleaks pre-push hook
+#
+# Scans the working tree for secrets before allowing a push.
+#
+# To bypass in an emergency: git push --no-verify
+#
+
+set -euo pipefail
+
+if ! command -v betterleaks &>/dev/null; then
+    echo "WARNING: betterleaks is not installed; skipping secret scan."
+    exit 0
+fi
+
+echo "Running betterleaks to check for secrets..."
+
+if ! betterleaks dir --verbose; then
+    echo ""
+    echo "❌ betterleaks detected secrets in this repository."
+    echo "Please remove them before pushing."
+    echo ""
+    echo "If this is a false positive, you can:"
+    echo "  1. Add a .betterleaksignore file (see https://github.com/betterleaks/betterleaks)"
+    echo "  2. Bypass this check with: git push --no-verify"
+
+    exit 1
+fi

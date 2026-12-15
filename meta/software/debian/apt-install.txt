@@ -1,0 +1,6 @@
+ffmpeg
+htop
+imagemagick
+tree
+wget
+bat

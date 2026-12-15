@@ -1,0 +1,8 @@
+git_protocol: ssh # ssh, https
+#editor: # blank defers to env
+prompt: disabled # disabled for non-interactive use
+pager: less
+aliases:
+  co: pr checkout
+#http_unix_socket: # blank defers to Go default transport
+#browser: # blank defers to env
