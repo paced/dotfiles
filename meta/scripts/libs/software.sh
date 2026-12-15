@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Helpers for installing and checking tools listed in meta/software/<platform>/*-install.txt.
+# Helpers for installing and checking tools in .config/shell/software/<platform>/*-install.txt.
 
 # Make the usual dotfiles-managed tool locations visible even when this runs outside an interactive
 # shell that has already sourced env.sh.
@@ -72,11 +72,11 @@ software_file_manager() {
 
 software_files() {
     local repo="$1" dir plat f base
-    local dirs=("$repo/meta/software/common")
+    local dirs=("$repo/.config/shell/software/common")
 
     plat="$(software_platforms | head -n 1)"
     if [ -n "$plat" ]; then
-        dirs+=("$repo/meta/software/$plat")
+        dirs+=("$repo/.config/shell/software/$plat")
     fi
 
     for dir in "${dirs[@]}"; do

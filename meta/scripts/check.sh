@@ -283,7 +283,7 @@ if [ "$repo_ok" -eq 1 ] && [ -d "$prezto/.git" ]; then
     fi
 fi
 
-# Tools listed in meta/software for this platform should be installed.
+# Tools listed in .config/shell/software for this platform should be installed.
 
 if [ -z "${DOTFILES_SOFTWARE_CHECKED:-}" ]; then
     software_check_repo "$repo"
