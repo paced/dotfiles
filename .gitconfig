@@ -1,13 +1,6 @@
-# LEVEL 0 (top level/global defaults)
-
 [user]
 	name = Anonymous
 	useConfigOnly = true
-
-# LEVEL 1 (includeIf blocks)
-
-# LEVEL 2 (main configuration)
-
 [core]
 	hooksPath = ~/.config/git/hooks
 	excludesFile = ~/.config/git/ignore
@@ -22,5 +15,3 @@
 	diffFilter = "diff-so-fancy"
 [color]
 	ui = auto
-
-# LEVEL 3 (end-of-file)

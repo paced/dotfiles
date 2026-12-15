@@ -95,9 +95,26 @@ check_link() {
     fi
 }
 
+# A bespoke repository may provide .gitconfig, overriding this repository's copy.
+
+expected_gitconfig="$repo/.gitconfig"
+record_gitconfig_override() {
+    local dir="$2"
+
+    if [ -d "$dir/.git" ] && [ -f "$dir/.gitconfig" ] && [ -x "$dir/meta/scripts/link.sh" ]; then
+        expected_gitconfig="$dir/.gitconfig"
+    fi
+}
+for_each_bespoke_repo "$repo" record_gitconfig_override
+
 while IFS= read -r -d '' src; do
     rel="${src#"$repo"/}"
-    check_link "$src" "$home/$rel"
+
+    if [ "$rel" = ".gitconfig" ]; then
+        check_link "$expected_gitconfig" "$home/.gitconfig"
+    else
+        check_link "$src" "$home/$rel"
+    fi
 done < <(find_managed "$repo")
 
 for name in "${bin_commands[@]}"; do

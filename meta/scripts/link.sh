@@ -5,7 +5,8 @@
 #
 # Every managed file (see the excludes in libs/managed.sh) is symlinked to the same relative path
 # under ~/. Existing entries are moved aside to <name>.bak.<ext> (or <name>.bak when the name has no
-# extension).
+# extension), except an existing .gitconfig symlink which is replaced so a bespoke downstream
+# repository can override it.
 #
 # Prezto is linked in two hops so that ~/.zprezto stays a real Prezto checkout that can still be
 # updated.
@@ -89,7 +90,16 @@ handle_bespoke_link() {
     fi
 
     if [ -x "$dir/meta/scripts/link.sh" ]; then
+        # A bespoke repository's .gitconfig overrides the base copy without leaving a backup.
+        if [ -f "$dir/.gitconfig" ] && [ -L "$home/.gitconfig" ]; then
+            rm -f -- "$home/.gitconfig"
+        fi
+
         "$dir/meta/scripts/link.sh"
+
+        if [ -f "$dir/.gitconfig" ] && ! [ "$home/.gitconfig" -ef "$dir/.gitconfig" ]; then
+            link_file "$dir/.gitconfig" "$home/.gitconfig"
+        fi
     else
         warn "$(show "$dir") has no executable meta/scripts/link.sh"
     fi
