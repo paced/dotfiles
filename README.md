@@ -1,8 +1,61 @@
 # Dotfiles
-My Arch Linux dotfiles.
+
+Personal dotfiles shared between all my boxes (including work) with config for divergences
 
 ## Introduction
 
-I no longer use these dotfiles after migrating to a rMBP in 2017. Feel free to use and adapt them if you like!
+### Why?
 
-These dotfiles were written for a laptop setup with a dual-monitor option. I've always been middle ground between "minimalism" and usability, a fact that I believe is shown here. I've stripped away features I don't need (as much as I could get away with) and extended others. I want a computer that anybody familiar with mouse-heavy operating systems and environments can use, that is drastically extended by knowing your way around things.
+Not tracking dotfiles means:
+
+- Configurations can drift and you don't get `git` history when you make changes, and;
+- Preferences that may apply for all machines would need to be edited manually.
+
+Automatic is better than manual.
+
+### How does it work?
+
+The main artifact other than my configurations are the `meta/scripts` scripts. All I need to
+remember to do in order to use them is to link them after cloning.
+
+These scripts also allow you to define other repos that are less generic (e.g., separating work
+from personal use) in a `.gitignored` configuration file to customise your installation while
+still using the same scripts on your `PATH`. Those work by copying the entire contents of that
+repo to `meta/bespoke` (`.gitignored` and not linked) then running the executable script in the
+new repo's `meta/scripts/` directory with the same names: `check.sh`, `clone.sh`, `link.sh`, and
+`upgrade.sh`.
+
+These scripts run after the generic scripts in a loop. Failures "higher up" will end the script
+early. Note that repos should be separated by _profile_, and rarely by machine.
+
+## Getting Started
+
+### Requirements: Common
+
+Install manually:
+
+- [Prezto](https://github.com/sorin-ionescu/prezto)
+- [Proto (by Moonrepo)](https://moonrepo.dev/proto)
+- (macOS only) [Homebrew](https://brew.sh/)
+
+Then run:
+
+```sh
+git clone github.com/paced/dotfiles /tmp/dotfiles
+sh /tmp/dotfiles/meta/scripts/clone.sh
+./meta/scripts/link.sh
+```
+
+If you use Ghostty over SSH, run for every remote server in your configuration:
+
+```sh
+infocmp -x xterm-ghostty | ssh YOUR-SERVER -- tic -x -
+```
+
+### Subsequent Runs
+
+Run this every now and again (requires interactive by design):
+
+```sh
+upgrade
+```
