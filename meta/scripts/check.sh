@@ -70,9 +70,11 @@ link_problems=()
 
 # Check that the destination resolves back to its file in this repo, not just to the Prezto runcom.
 check_link() {
-    local src="$1" dst="$2" target rel
+    local src="$1" dst="$2" rel="${3:-}" target
 
-    rel="${src#"$repo"/}"
+    if [ -z "$rel" ]; then
+        rel="${src#"$repo"/}"
+    fi
 
     if [ "$dst" -ef "$src" ]; then
         return 0
@@ -98,22 +100,15 @@ check_link() {
 
 # Bespoke repositories may override managed paths, replacing the base repository's links.
 
-record_override() {
-    local dir="$2"
-
-    if [ -d "$dir/.git" ] && [ -e "$dir/$current_override" ] \
-        && [ -x "$dir/meta/scripts/link.sh" ]; then
-        expected_override="$dir/$current_override"
-    fi
-}
+collect_bespoke_dirs
 
 for rel in "${override_paths[@]}"; do
-    current_override="$rel"
-    expected_override="$repo/$rel"
-    for_each_bespoke_repo "$repo" record_override
+    owner="$(bespoke_override_owner "$rel")"
 
-    if [ "$expected_override" != "$repo/$rel" ] || [ -e "$repo/$rel" ]; then
-        check_link "$expected_override" "$home/$rel"
+    if [ -n "$owner" ]; then
+        check_link "$owner/$rel" "$home/$rel" "$rel"
+    elif [ -e "$repo/$rel" ]; then
+        check_link "$repo/$rel" "$home/$rel" "$rel"
     fi
 done
 
@@ -341,8 +336,68 @@ if [ -z "${DOTFILES_SOFTWARE_CHECKED:-}" ]; then
 fi
 
 # Check configured bespoke repositories.
+
+# A bespoke check script may not know that a later bespoke repository overrides a path. Point the
+# overridden paths at this repository's copy while its check runs, then restore the real links.
+
+swapped_rels=()
+swapped_targets=()
+
+restore_swapped_links() {
+    local i rel target
+
+    for ((i = ${#swapped_rels[@]} - 1; i >= 0; i--)); do
+        rel="${swapped_rels[$i]}"
+        target="${swapped_targets[$i]}"
+
+        rm -f -- "$home/$rel"
+        if [ -n "$target" ]; then
+            mkdir -p "$(dirname "$home/$rel")"
+            ln -s "$target" "$home/$rel"
+        fi
+    done
+
+    swapped_rels=()
+    swapped_targets=()
+}
+
+trap restore_swapped_links EXIT
+
+swap_override_links_for_check() {
+    local dir="$1" rel owner target
+
+    for rel in "${override_paths[@]}"; do
+        [ -e "$dir/$rel" ] || continue
+
+        owner="$(bespoke_override_owner "$rel")"
+        [ "$owner" = "$dir" ] && continue
+
+        if [ "$home/$rel" -ef "$dir/$rel" ]; then
+            continue
+        fi
+
+        # Only swap symlinks or missing paths; leave real files for the check to report.
+        if [ -e "$home/$rel" ] && [ ! -L "$home/$rel" ]; then
+            continue
+        fi
+
+        if [ -L "$home/$rel" ]; then
+            target="$(readlink "$home/$rel")"
+        else
+            target=
+        fi
+
+        swapped_rels+=("$rel")
+        swapped_targets+=("$target")
+
+        rm -f -- "$home/$rel"
+        mkdir -p "$(dirname "$home/$rel")"
+        ln -s "$dir/$rel" "$home/$rel"
+    done
+}
+
 handle_bespoke_check() {
-    local url="$1" dir="$2"
+    local url="$1" dir="$2" status=0
 
     if [ ! -d "$dir/.git" ]; then
         warn "bespoke repository $url is not cloned at $(show "$dir")"
@@ -352,7 +407,13 @@ handle_bespoke_check() {
     software_check_repo "$dir"
 
     if [ -x "$dir/meta/scripts/check.sh" ]; then
+        swap_override_links_for_check "$dir"
         if ! DOTFILES_SOFTWARE_CHECKED=1 "$dir/meta/scripts/check.sh"; then
+            status=1
+        fi
+        restore_swapped_links
+
+        if [ "$status" -ne 0 ]; then
             warn "check failed for bespoke repository $(show "$dir")"
         fi
     else

@@ -123,7 +123,7 @@ software_entry_tool() {
             case "$entry" in
                 @biomejs/biome)              printf 'biome\n' ;;
                 @typescript/native-preview)  printf 'tsgo\n' ;;
-                @playwright/cli)             printf 'playwright\n' ;;
+                @playwright/cli)             printf 'playwright-cli\n' ;;
                 *)
                     path="${entry%@*}"
                     printf '%s\n' "${path##*/}"
