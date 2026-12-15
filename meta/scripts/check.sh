@@ -24,6 +24,7 @@ script_dir="$(cd "$(dirname "$self")" && pwd -P)"
 . "$script_dir/libs/managed.sh"
 . "$script_dir/libs/config.sh"
 . "$script_dir/libs/software.sh"
+. "$script_dir/libs/merge.sh"
 
 leftovers=()
 
@@ -123,8 +124,36 @@ while IFS= read -r -d '' src; do
         *" $rel "*) continue ;;
     esac
 
+    if is_merge_path "$rel"; then
+        continue
+    fi
+
     check_link "$src" "$home/$rel"
 done < <(find_managed "$repo")
+
+# Verify merged software lists against every repository's contributions.
+
+collect_merge_repos
+while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+
+    sources=()
+    while IFS= read -r src; do
+        [ -n "$src" ] && sources+=("$src")
+    done < <(merge_software_sources "$rel")
+
+    [ "${#sources[@]}" -gt 0 ] || continue
+
+    dst="$home/$rel"
+    if [ ! -f "$dst" ] || [ -L "$dst" ]; then
+        link_problems+=("$(show "$dst") is missing or not a merged software file")
+        continue
+    fi
+
+    if ! diff -q <(awk 'NF && !seen[$0]++' "${sources[@]}") "$dst" >/dev/null 2>&1; then
+        link_problems+=("$(show "$dst") does not match the merged software lists")
+    fi
+done < <(merge_software_rels)
 
 for name in "${bin_commands[@]}"; do
     src="$repo/meta/scripts/$name.sh"

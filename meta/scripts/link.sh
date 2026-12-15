@@ -33,6 +33,7 @@ script_dir="$(cd "$(dirname "$self")" && pwd -P)"
 . "$script_dir/libs/managed.sh"
 . "$script_dir/libs/config.sh"
 . "$script_dir/libs/linking.sh"
+. "$script_dir/libs/merge.sh"
 
 verbose=0
 for arg in "$@"; do
@@ -46,6 +47,11 @@ done
 
 while IFS= read -r -d '' src; do
     rel="${src#"$repo"/}"
+
+    if is_merge_path "$rel"; then
+        continue
+    fi
+
     link_file "$src" "$home/$rel"
 done < <(find_managed "$repo")
 
@@ -110,3 +116,8 @@ handle_bespoke_link() {
 }
 
 for_each_bespoke_repo "$repo" handle_bespoke_link
+
+# Software lists are merged across the base and bespoke repositories rather than linked.
+
+collect_merge_repos
+merge_software_files
