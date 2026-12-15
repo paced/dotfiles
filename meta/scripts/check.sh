@@ -101,7 +101,7 @@ check_link() {
 record_override() {
     local dir="$2"
 
-    if [ -d "$dir/.git" ] && [ -f "$dir/$current_override" ] \
+    if [ -d "$dir/.git" ] && [ -e "$dir/$current_override" ] \
         && [ -x "$dir/meta/scripts/link.sh" ]; then
         expected_override="$dir/$current_override"
     fi
@@ -112,7 +112,7 @@ for rel in "${override_paths[@]}"; do
     expected_override="$repo/$rel"
     for_each_bespoke_repo "$repo" record_override
 
-    if [ "$expected_override" != "$repo/$rel" ] || [ -f "$repo/$rel" ]; then
+    if [ "$expected_override" != "$repo/$rel" ] || [ -e "$repo/$rel" ]; then
         check_link "$expected_override" "$home/$rel"
     fi
 done
@@ -160,10 +160,6 @@ for name in "${bin_commands[@]}"; do
     [ -f "$src" ] || continue
     check_link "$src" "$home/.bin/dots-$name"
 done
-
-if [ -d "$repo/.config/git/hooks" ]; then
-    check_link "$repo/.config/git/hooks" "$home/.config/git/hooks"
-fi
 
 # ~/.dotfiles should point at the repository itself.
 

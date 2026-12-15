@@ -74,8 +74,14 @@ link_dir() {
     fi
 
     if [ -e "$dst" ] || [ -L "$dst" ]; then
-        backup="$(backup_path "$dst")"
-        mv "$dst" "$backup"
+        if [ -L "$dst" ] && is_override_path "$dst"; then
+            # A bespoke downstream repository may override this path.
+
+            rm -f -- "$dst"
+        else
+            backup="$(backup_path "$dst")"
+            mv "$dst" "$backup"
+        fi
     fi
 
     parent="$(dirname "$dst")"

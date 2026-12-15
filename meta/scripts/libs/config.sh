@@ -122,3 +122,32 @@ for_each_bespoke_repo() {
         "$callback" "$url" "$dir" "$@"
     done
 }
+
+bespoke_dirs=()
+
+_dotconfig_collect_dir() {
+    bespoke_dirs+=("$2")
+}
+
+# Populate bespoke_dirs with the configured repository checkouts.
+collect_bespoke_dirs() {
+    bespoke_dirs=()
+    for_each_bespoke_repo "$repo" _dotconfig_collect_dir
+}
+
+# Print the last configured bespoke repository that provides REL, if any.
+bespoke_override_owner() {
+    local rel="$1" dir owner=
+
+    for dir in "${bespoke_dirs[@]}"; do
+        if [ -d "$dir/.git" ] && [ -e "$dir/$rel" ]; then
+            owner="$dir"
+        fi
+    done
+
+    printf '%s\n' "$owner"
+}
+
+override_owned_by_bespoke() {
+    [ -n "$(bespoke_override_owner "$1")" ]
+}

@@ -45,10 +45,16 @@ done
 
 # note: excluded paths live in libs/managed.sh (excludes)
 
+collect_bespoke_dirs
+
 while IFS= read -r -d '' src; do
     rel="${src#"$repo"/}"
 
     if is_merge_path "$rel"; then
+        continue
+    fi
+
+    if is_override_path "$home/$rel" && override_owned_by_bespoke "$rel"; then
         continue
     fi
 
@@ -62,7 +68,7 @@ for name in "${bin_commands[@]}"; do
     link_file "$src" "$home/.bin/dots-$name"
 done
 
-if [ -d "$repo/.config/git/hooks" ]; then
+if [ -d "$repo/.config/git/hooks" ] && ! override_owned_by_bespoke .config/git/hooks; then
     link_dir "$repo/.config/git/hooks" "$home/.config/git/hooks"
 fi
 
@@ -88,30 +94,69 @@ fi
 
 # Run configured bespoke repositories' link scripts.
 handle_bespoke_link() {
-    local url="$1" dir="$2" rel
+    local url="$1" dir="$2" rel owner status=0
 
     if ! dotconfig_ensure_repo "$url" "$dir"; then
         warn "skipping bespoke repository $url"
         return 0
     fi
 
-    if [ -x "$dir/meta/scripts/link.sh" ]; then
-        # A bespoke repository's override paths replace the base copies.
-        for rel in "${override_paths[@]}"; do
-            if [ -f "$dir/$rel" ] && [ -L "$home/$rel" ]; then
+    if [ ! -x "$dir/meta/scripts/link.sh" ]; then
+        warn "$(show "$dir") has no executable meta/scripts/link.sh"
+        return 0
+    fi
+
+    # Override paths are owned by the last configured bespoke repository that provides them.
+
+    for rel in "${override_paths[@]}"; do
+        [ -e "$dir/$rel" ] || continue
+        owner="$(bespoke_override_owner "$rel")"
+
+        if [ "$owner" = "$dir" ]; then
+            # Let this repository's script replace a stale link without backing it up.
+
+            if [ -L "$home/$rel" ] && ! [ "$home/$rel" -ef "$dir/$rel" ]; then
                 rm -f -- "$home/$rel"
             fi
-        done
+        elif [ -L "$home/$rel" ] || [ ! -e "$home/$rel" ]; then
+            # A later bespoke repository owns this path. Present this repository's copy to its
+            # script so the path is treated as already linked, then restore the owner's link.
 
-        "$dir/meta/scripts/link.sh"
+            rm -f -- "$home/$rel"
+            mkdir -p "$(dirname "$home/$rel")"
+            ln -s "$dir/$rel" "$home/$rel"
+        fi
+    done
 
-        for rel in "${override_paths[@]}"; do
-            if [ -f "$dir/$rel" ] && ! [ "$home/$rel" -ef "$dir/$rel" ]; then
-                link_file "$dir/$rel" "$home/$rel"
-            fi
-        done
+    if "$dir/meta/scripts/link.sh"; then
+        status=0
     else
-        warn "$(show "$dir") has no executable meta/scripts/link.sh"
+        status=$?
+    fi
+
+    # Restore paths owned by a later repository and make sure this repository's final overrides
+    # are in place.
+
+    for rel in "${override_paths[@]}"; do
+        [ -e "$dir/$rel" ] || continue
+        owner="$(bespoke_override_owner "$rel")"
+
+        if [ "$owner" = "$dir" ]; then
+            if ! [ "$home/$rel" -ef "$dir/$rel" ]; then
+                if [ -d "$dir/$rel" ]; then
+                    link_dir "$dir/$rel" "$home/$rel"
+                else
+                    link_file "$dir/$rel" "$home/$rel"
+                fi
+            fi
+        elif [ -n "$owner" ] && [ -L "$home/$rel" ] && ! [ "$home/$rel" -ef "$owner/$rel" ]; then
+            rm -f -- "$home/$rel"
+            ln -s "$owner/$rel" "$home/$rel"
+        fi
+    done
+
+    if [ "$status" -ne 0 ]; then
+        return "$status"
     fi
 }
 
