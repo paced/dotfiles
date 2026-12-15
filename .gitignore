@@ -5,5 +5,4 @@ node_modules/
 *.log
 *.db
 .dotconfig.yaml
-/meta/bespoke/*
 !.gitkeep
