@@ -38,8 +38,8 @@ link_file() {
     fi
 
     if [ -e "$dst" ] || [ -L "$dst" ]; then
-        if [ "${dst##*/}" = ".gitconfig" ] && [ -L "$dst" ]; then
-            # A bespoke downstream repository may override .gitconfig.
+        if [ -L "$dst" ] && is_override_path "$dst"; then
+            # A bespoke downstream repository may override this path.
             rm -f -- "$dst"
         else
             backup="$(backup_path "$dst")"

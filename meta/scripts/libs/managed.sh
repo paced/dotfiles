@@ -7,6 +7,9 @@ excludes=(.gitignore AGENTS.md README.md .dotconfig.yaml .dotconfig.example.yaml
 # meta/scripts/<name>.sh commands made available on PATH as ~/.bin/dots-<name>.
 bin_commands=(check link)
 
+# Managed paths a bespoke downstream repository may override.
+override_paths=(.gitconfig .config/opencode/opencode.jsonc .config/opencode/AGENTS.md)
+
 # Names that are never dotfiles, pruned wherever they appear.
 prune_names=(.git node_modules)
 
@@ -19,6 +22,16 @@ prune_names=(.git node_modules)
 roots=(.config .ssh .proto projects Projects)
 
 # Print every managed file in REPO, NUL-separated for `while read -r -d ''`.
+is_override_path() {
+    local dst="$1" path
+
+    for path in "${override_paths[@]}"; do
+        [ "$dst" = "$home/$path" ] && return 0
+    done
+
+    return 1
+}
+
 find_managed() {
     local repo="$1" e n
     local args=(-path "$repo/${excludes[0]}")

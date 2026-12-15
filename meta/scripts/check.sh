@@ -95,26 +95,35 @@ check_link() {
     fi
 }
 
-# A bespoke repository may provide .gitconfig, overriding this repository's copy.
+# Bespoke repositories may override managed paths, replacing the base repository's links.
 
-expected_gitconfig="$repo/.gitconfig"
-record_gitconfig_override() {
+record_override() {
     local dir="$2"
 
-    if [ -d "$dir/.git" ] && [ -f "$dir/.gitconfig" ] && [ -x "$dir/meta/scripts/link.sh" ]; then
-        expected_gitconfig="$dir/.gitconfig"
+    if [ -d "$dir/.git" ] && [ -f "$dir/$current_override" ] \
+        && [ -x "$dir/meta/scripts/link.sh" ]; then
+        expected_override="$dir/$current_override"
     fi
 }
-for_each_bespoke_repo "$repo" record_gitconfig_override
+
+for rel in "${override_paths[@]}"; do
+    current_override="$rel"
+    expected_override="$repo/$rel"
+    for_each_bespoke_repo "$repo" record_override
+
+    if [ "$expected_override" != "$repo/$rel" ] || [ -f "$repo/$rel" ]; then
+        check_link "$expected_override" "$home/$rel"
+    fi
+done
 
 while IFS= read -r -d '' src; do
     rel="${src#"$repo"/}"
 
-    if [ "$rel" = ".gitconfig" ]; then
-        check_link "$expected_gitconfig" "$home/.gitconfig"
-    else
-        check_link "$src" "$home/$rel"
-    fi
+    case " ${override_paths[*]} " in
+        *" $rel "*) continue ;;
+    esac
+
+    check_link "$src" "$home/$rel"
 done < <(find_managed "$repo")
 
 for name in "${bin_commands[@]}"; do

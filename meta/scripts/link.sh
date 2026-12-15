@@ -5,8 +5,8 @@
 #
 # Every managed file (see the excludes in libs/managed.sh) is symlinked to the same relative path
 # under ~/. Existing entries are moved aside to <name>.bak.<ext> (or <name>.bak when the name has no
-# extension), except an existing .gitconfig symlink which is replaced so a bespoke downstream
-# repository can override it.
+# extension), except existing override symlinks (see override_paths in libs/managed.sh), which are
+# replaced so a bespoke downstream repository can override them.
 #
 # Prezto is linked in two hops so that ~/.zprezto stays a real Prezto checkout that can still be
 # updated.
@@ -82,7 +82,7 @@ fi
 
 # Run configured bespoke repositories' link scripts.
 handle_bespoke_link() {
-    local url="$1" dir="$2"
+    local url="$1" dir="$2" rel
 
     if ! dotconfig_ensure_repo "$url" "$dir"; then
         warn "skipping bespoke repository $url"
@@ -90,16 +90,20 @@ handle_bespoke_link() {
     fi
 
     if [ -x "$dir/meta/scripts/link.sh" ]; then
-        # A bespoke repository's .gitconfig overrides the base copy without leaving a backup.
-        if [ -f "$dir/.gitconfig" ] && [ -L "$home/.gitconfig" ]; then
-            rm -f -- "$home/.gitconfig"
-        fi
+        # A bespoke repository's override paths replace the base copies.
+        for rel in "${override_paths[@]}"; do
+            if [ -f "$dir/$rel" ] && [ -L "$home/$rel" ]; then
+                rm -f -- "$home/$rel"
+            fi
+        done
 
         "$dir/meta/scripts/link.sh"
 
-        if [ -f "$dir/.gitconfig" ] && ! [ "$home/.gitconfig" -ef "$dir/.gitconfig" ]; then
-            link_file "$dir/.gitconfig" "$home/.gitconfig"
-        fi
+        for rel in "${override_paths[@]}"; do
+            if [ -f "$dir/$rel" ] && ! [ "$home/$rel" -ef "$dir/$rel" ]; then
+                link_file "$dir/$rel" "$home/$rel"
+            fi
+        done
     else
         warn "$(show "$dir") has no executable meta/scripts/link.sh"
     fi
