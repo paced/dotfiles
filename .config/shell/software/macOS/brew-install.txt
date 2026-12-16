@@ -17,3 +17,5 @@ opencode-desktop
 scroll-reverser
 the-unarchiver
 zed
+
+podman

@@ -4,3 +4,5 @@ imagemagick
 tree
 wget
 bat
+
+podman
