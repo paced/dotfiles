@@ -4,5 +4,14 @@ imagemagick
 tree
 wget
 bat
-
+apt-listchanges
+unattended-upgrades
+docker
 podman
+clevis
+clevis-luks
+clevis-tpm2
+clevis-initramfs
+tpm2-tools
+openssh-server
+openssh-client
