@@ -17,7 +17,7 @@ fi
 
 echo "Running betterleaks to check for secrets..."
 
-if ! betterleaks dir --verbose; then
+if ! betterleaks dir; then
     echo ""
     echo "❌ betterleaks detected secrets in this repository."
     echo "Please remove them before pushing."
