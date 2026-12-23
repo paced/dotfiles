@@ -1,6 +1,6 @@
 [user]
-	name = Thomas Wang
-	email = github@paced.me
+	name = Anonymous
+	useConfigOnly = true
 [core]
 	hooksPath = ~/.config/git/hooks
 	excludesFile = ~/.config/git/ignore
