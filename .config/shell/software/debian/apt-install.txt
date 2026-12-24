@@ -6,7 +6,6 @@ wget
 bat
 apt-listchanges
 unattended-upgrades
-docker
 podman
 clevis
 clevis-luks

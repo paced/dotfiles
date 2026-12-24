@@ -89,6 +89,10 @@ sudo apt update
 sudo apt install -ty trixie-backports openssh-server openssh-client
 ```
 
+### Docker?
+
+If you need it, install Docker manually yourself.
+
 ## Subsequent Runs
 
 ```sh
