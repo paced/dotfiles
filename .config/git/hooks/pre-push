@@ -15,6 +15,10 @@ if ! command -v betterleaks &>/dev/null; then
     exit 0
 fi
 
+if [ -z "${BETTERLEAKS_IGNORE_FILE:-}" ] && [ -f .betterleaksignore ]; then
+    export BETTERLEAKS_IGNORE_FILE=.betterleaksignore
+fi
+
 echo "Running betterleaks to check for secrets..."
 
 if ! betterleaks filesystem .; then
@@ -23,7 +27,7 @@ if ! betterleaks filesystem .; then
     echo "Please remove them before pushing."
     echo ""
     echo "If this is a false positive, you can:"
-    echo "  1. Add a .betterleaksignore file (see https://github.com/betterleaks/betterleaks)"
+    echo "  1. Add the finding's fingerprint to .betterleaksignore"
     echo "  2. Bypass this check with: git push --no-verify"
 
     exit 1

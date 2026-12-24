@@ -117,6 +117,9 @@ software_entry_tool() {
     case "$manager" in
         go)
             path="${entry%@*}"
+            case "$path" in
+                */v[0-9]|*/v[0-9][0-9]) path="${path%/*}" ;;
+            esac
             printf '%s\n' "${path##*/}"
             ;;
         pnpm)

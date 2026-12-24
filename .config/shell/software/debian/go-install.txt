@@ -6,5 +6,5 @@ github.com/pressly/goose/v3/cmd/goose
 github.com/sqlc-dev/sqlc/cmd/sqlc
 golang.org/x/tools/gopls
 golang.org/x/vuln/cmd/govulncheck
-github.com/betterleaks/betterleaks
+github.com/betterleaks/betterleaks/v2
 github.com/nao1215/gup
