@@ -3,8 +3,6 @@
 #
 # Betterleaks pre-push hook
 #
-# Scans the working tree for secrets before allowing a push.
-#
 # To bypass in an emergency: git push --no-verify
 #
 
@@ -19,11 +17,26 @@ if [ -z "${BETTERLEAKS_IGNORE_FILE:-}" ] && [ -f .betterleaksignore ]; then
     export BETTERLEAKS_IGNORE_FILE=.betterleaksignore
 fi
 
-echo "Running betterleaks to check for secrets..."
+zero_sha="0000000000000000000000000000000000000000"
 
-if ! betterleaks filesystem .; then
+echo "Running betterleaks to check pushed commits for secrets..."
+
+if ! {
+    while read -r local_ref local_sha remote_ref remote_sha; do
+        if [ "$local_ref" = "(delete)" ] || [ "$local_sha" = "$zero_sha" ]; then
+            continue
+        fi
+
+        if [ "$remote_sha" != "$zero_sha" ] &&
+            git cat-file -e "${remote_sha}^{commit}" 2>/dev/null; then
+            git rev-list "$local_sha" --not "$remote_sha"
+        else
+            git rev-list "$local_sha" --not --remotes
+        fi
+    done
+} | betterleaks git . --commit-list-file=-; then
     echo ""
-    echo "❌ betterleaks detected secrets in this repository."
+    echo "❌ betterleaks detected secrets in the commits being pushed."
     echo "Please remove them before pushing."
     echo ""
     echo "If this is a false positive, you can:"
