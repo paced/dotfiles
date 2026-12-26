@@ -8,3 +8,4 @@ golang.org/x/tools/gopls
 golang.org/x/vuln/cmd/govulncheck
 github.com/betterleaks/betterleaks/v2
 github.com/nao1215/gup
+github.com/paced/fullclone/cmd/fullclone
