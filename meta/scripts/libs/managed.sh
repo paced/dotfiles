@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 
 # files and directories to never link
-excludes=(.gitignore AGENTS.md README.md .dotconfig.yaml .dotconfig.example.yaml .zprezto meta \
-    .bin .config/git/hooks out)
+excludes=(.gitignore AGENTS.md README.md LICENSE renovate.json .dotconfig.yaml \
+    .dotconfig.example.yaml .zprezto meta .bin .config/git/hooks out)
 
 # meta/scripts/<name>.sh commands made available on PATH as ~/.bin/dots-<name>.
 bin_commands=(check link)
 
 # Managed paths a bespoke downstream repository may override.
 override_paths=(.gitconfig .config/git/ignore .config/git/hooks \
-    .config/opencode/opencode.jsonc .config/opencode/AGENTS.md)
+    .config/opencode/opencode.jsonc .config/opencode/AGENTS.md \
+    .config/shell/env.Linux.sh)
 
 # Names that are never dotfiles, pruned wherever they appear.
 prune_names=(.git node_modules)
