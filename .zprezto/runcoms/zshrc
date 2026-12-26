@@ -16,7 +16,11 @@ fi
 # Aliases
 # Why: scripts and agents require precision, or these are of no benefit to automata.
 alias npm="pnpm"
-alias cat="bat"
+if command -v bat >/dev/null 2>&1; then
+  alias cat="bat"
+elif command -v batcat >/dev/null 2>&1; then
+  alias cat="batcat"
+fi
 
 # GPG
 # Why: pinentry needs a real tty, so only an interactive terminal may set it.
