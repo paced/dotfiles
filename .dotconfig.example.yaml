@@ -1,2 +1,5 @@
 repos:
-  - git@github.com:paced/agents.git
+    - git@github.com:paced/agents.git
+    # Absolute directory paths are linked directly and never cloned or fetched. This is useful for
+    # read-only, host-provided repositories such as private dotfiles mounted into a container.
+    # - /home/codar/dotfiles-repos/paced-devbox

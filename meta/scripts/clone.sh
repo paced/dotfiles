@@ -31,6 +31,10 @@ handle_bespoke_clone() {
         return 0
     fi
 
+    if dotconfig_is_local_source "$url"; then
+        return 0
+    fi
+
     if [ -x "$dir/meta/scripts/clone.sh" ]; then
         "$dir/meta/scripts/clone.sh"
     else

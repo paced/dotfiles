@@ -399,8 +399,12 @@ swap_override_links_for_check() {
 handle_bespoke_check() {
     local url="$1" dir="$2" status=0
 
-    if [ ! -d "$dir/.git" ]; then
-        warn "bespoke repository $url is not cloned at $(show "$dir")"
+    if ! dotconfig_repo_ready "$url" "$dir"; then
+        if dotconfig_is_local_source "$url"; then
+            warn "local bespoke directory $url is not linked at $(show "$dir")"
+        else
+            warn "bespoke repository $url is not cloned at $(show "$dir")"
+        fi
         return 0
     fi
 

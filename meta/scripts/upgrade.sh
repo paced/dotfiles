@@ -168,11 +168,16 @@ handle_bespoke_upgrade() {
     log "bespoke repository $url at $dir"
 
     if ! dotconfig_ensure_repo "$url" "$dir" >>"$log_file" 2>&1; then
-        warn "could not clone bespoke repository $url (see $log_file)"
+        warn "could not prepare bespoke repository $url (see $log_file)"
         return 0
     fi
 
     software_install_repo "$dir"
+
+    if dotconfig_is_local_source "$url"; then
+        log "skipping upgrade for local bespoke directory $url"
+        return 0
+    fi
 
     if [ -x "$dir/meta/scripts/upgrade.sh" ]; then
         if ! DOTFILES_SOFTWARE_INSTALLED=1 \

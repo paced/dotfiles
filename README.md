@@ -22,6 +22,10 @@ These scripts also allow you to define other repos that are less generic (e.g., 
 from personal use) in a `.gitignored` configuration file to customise your installation while
 still using the same scripts on your `PATH`.
 
+Entries in `.dotconfig.yaml` may be Git URLs or absolute local directory paths. Local paths are
+linked directly and are never cloned or fetched, which is useful for read-only repositories
+materialised on the host (for example, private dotfiles mounted into a sandbox container).
+
 This is also how you'd install agents/skills, as I recommend keeping them separate.
 
 These scripts run after the generic scripts in a loop. Failures "higher up" will end the script

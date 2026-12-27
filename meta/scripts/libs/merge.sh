@@ -12,9 +12,9 @@ is_merge_path() {
 merge_repos=()
 
 collect_merge_repo() {
-    local dir="$2"
+    local url="$1" dir="$2"
 
-    if [ -d "$dir/.git" ]; then
+    if dotconfig_repo_ready "$url" "$dir"; then
         merge_repos+=("$dir")
     fi
 }

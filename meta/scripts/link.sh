@@ -45,6 +45,15 @@ done
 
 # note: excluded paths live in libs/managed.sh (excludes)
 
+prepare_bespoke_repo() {
+    local url="$1" dir="$2"
+
+    if ! dotconfig_ensure_repo "$url" "$dir"; then
+        warn "skipping bespoke repository $url"
+    fi
+}
+
+for_each_bespoke_repo "$repo" prepare_bespoke_repo
 collect_bespoke_dirs
 
 while IFS= read -r -d '' src; do
@@ -96,8 +105,7 @@ fi
 handle_bespoke_link() {
     local url="$1" dir="$2" rel owner status=0
 
-    if ! dotconfig_ensure_repo "$url" "$dir"; then
-        warn "skipping bespoke repository $url"
+    if ! dotconfig_repo_ready "$url" "$dir"; then
         return 0
     fi
 
