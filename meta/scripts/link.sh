@@ -110,7 +110,9 @@ handle_bespoke_link() {
     fi
 
     if [ ! -x "$dir/meta/scripts/link.sh" ]; then
-        warn "$(show "$dir") has no executable meta/scripts/link.sh"
+        if ! dotconfig_is_local_source "$url"; then
+            warn "$(show "$dir") has no executable meta/scripts/link.sh"
+        fi
         return 0
     fi
 

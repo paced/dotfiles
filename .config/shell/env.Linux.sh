@@ -10,10 +10,6 @@ _sock="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/openssh_agent"
 
 # Upgrade script
 upgrade() {
-    if command -v dots-check >/dev/null 2>&1; then
-        dots-check
-    fi
-
     if [ -x "${DOTFILES:-}/meta/scripts/upgrade.sh" ]; then
         "${DOTFILES}/meta/scripts/upgrade.sh" || return
     fi
@@ -23,7 +19,11 @@ upgrade() {
     fi
 
     if command -v apt >/dev/null 2>&1; then
-        sudo apt update && sudo apt upgrade --yes && sudo apt autoremove --yes || return
+        if [ "$(id -u)" -eq 0 ]; then
+            apt update && apt upgrade --yes && apt autoremove --yes || return
+        elif command -v sudo >/dev/null 2>&1; then
+            sudo apt update && sudo apt upgrade --yes && sudo apt autoremove --yes || return
+        fi
     fi
 
     if command -v gup >/dev/null 2>&1; then

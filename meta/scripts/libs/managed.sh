@@ -8,9 +8,8 @@ excludes=(.gitignore AGENTS.md README.md LICENSE renovate.json .dotconfig.yaml \
 bin_commands=(check link)
 
 # Managed paths a bespoke downstream repository may override.
-override_paths=(.gitconfig .config/git/ignore .config/git/hooks \
-    .config/opencode/opencode.jsonc .config/opencode/AGENTS.md \
-    .config/shell/env.Linux.sh)
+override_paths=(.gitconfig .config/git/ignore .config/git/hooks .config/shell/env.Linux.sh \
+    .config/opencode/opencode.jsonc .config/opencode/AGENTS.md)
 
 # Names that are never dotfiles, pruned wherever they appear.
 prune_names=(.git node_modules)

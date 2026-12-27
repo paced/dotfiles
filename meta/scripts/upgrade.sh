@@ -175,7 +175,17 @@ handle_bespoke_upgrade() {
     software_install_repo "$dir"
 
     if dotconfig_is_local_source "$url"; then
-        log "skipping upgrade for local bespoke directory $url"
+        if [ -w "$dir/.git" ]; then
+            if ! env GIT_TERMINAL_PROMPT=0 \
+                GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=5" \
+                timeout 60 git -C "$dir" fetch --prune origin >>"$log_file" 2>&1 ||
+                ! env GIT_TERMINAL_PROMPT=0 \
+                GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=5" \
+                timeout 60 git -C "$dir" pull --ff-only >>"$log_file" 2>&1; then
+                log "could not update local bespoke directory $url"
+            fi
+        fi
+        log "local bespoke directory $url is managed externally"
         return 0
     fi
 

@@ -410,6 +410,13 @@ handle_bespoke_check() {
 
     software_check_repo "$dir"
 
+    # Local directory references are managed outside this tree (for example on the host); their own
+    # check scripts may assume Git credentials or writable checkouts that are not available here.
+
+    if dotconfig_is_local_source "$url"; then
+        return 0
+    fi
+
     if [ -x "$dir/meta/scripts/check.sh" ]; then
         swap_override_links_for_check "$dir"
         if ! DOTFILES_SOFTWARE_CHECKED=1 "$dir/meta/scripts/check.sh"; then
