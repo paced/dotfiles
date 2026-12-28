@@ -1,7 +1,5 @@
 # Repeatable Debian Installation Guide for Unraid
 
-<!-- markdownlint-disable MD013 -->
-
 ## Prerequisites
 
 We begin with the host device.
@@ -267,9 +265,13 @@ sudo mkdir -p /mnt/<whatever-you-want>
 
 - Modify `/etc/fstab` with this info:
 
+<!-- markdownlint-disable MD013 -->
+
 ```txt
 <host-ip>:<host-share> /mnt/<as-above> nfs4 rw,_netdev,noatime,nofail,nfsvers=4.2,hard,timeo=600,retrans=2 0 0
 ```
+
+<!-- markdownlint-enable MD013 -->
 
 - On the VM, run:
 
@@ -286,6 +288,8 @@ sudo -e /etc/gocryptfs/crypt.pass
 
 - Put the passphrase on the first line.
 - Create `/etc/systemd/system/gocryptfs-crypt.service`:
+
+<!-- markdownlint-disable MD013 -->
 
 ```txt
 [Unit]
@@ -305,6 +309,8 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 ```
+
+<!-- markdownlint-enable MD013 -->
 
 - Run:
 
