@@ -1,5 +1,7 @@
 # Repeatable Debian Installation Guide for Unraid
 
+<!-- markdownlint-disable MD013 -->
+
 ## Prerequisites
 
 We begin with the host device.
@@ -18,9 +20,9 @@ ssh-keygen -t mldsa44-ed25519
 Host *
     AddKeysToAgent yes
     UseKeychain yes
-    
+
     # If you can:
-    
+
     IdentityFile ~/.ssh/id_mldsa44_ed25519
 ```
 
@@ -86,7 +88,7 @@ usermod -aG sudo user
 echo "deb http://deb.debian.org/debian trixie-backports main" | \
     sudo tee /etc/apt/sources.list.d/backports.list
 sudo apt update
-sudo apt install -ty trixie-backports openssh-server openssh-client
+sudo apt install -y -t trixie-backports openssh-server openssh-client
 ```
 
 - Allow vTPM to automatically login without typing in the passphrase.
@@ -94,7 +96,11 @@ sudo apt install -ty trixie-backports openssh-server openssh-client
 ```sh
 sudo apt update
 sudo apt install clevis clevis-luks clevis-tpm2 clevis-initramfs tpm2-tools
-# find the crypto_LUKS partition, e.g. /dev/vda3
+```
+
+Find the crypto_LUKS partition, probably `/dev/vda3`.
+
+```sh
 lsblk -f
 sudo clevis luks bind -d /dev/vda3 tpm2 '{"pcr_bank":"sha256","pcr_ids":"7"}'
 sudo update-initramfs -u -k all
@@ -203,7 +209,23 @@ documentation.
 It is understood that all of my Debian servers will want to install Docker at some point.
 
 ```sh
-sudo apt install docker
+sudo apt update
+sudo apt install ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/debian
+Suites: $(. /etc/os-release && echo "$VERSION_CODENAME")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
+sudo apt update
+sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 ```
 
 - Install Dockhand and Watchtower.
@@ -232,10 +254,100 @@ services:
       - /srv/dockhand/data:/app/data
 ```
 
-TODO: add Watchtower to the same dockerfile.
+## (Optional) Add encrypted array share
 
-## Final verification
+- Ensure Unraid has NFS enabled, then create a new share, `vault-<vm-name>`, with Private NFS and
+  a single rule: `<vm-ip>(rw)`.
+- In the VM, run:
 
-- Run this script to verify that you've set up everything correctly, and if not, what to fix:
+```sh
+sudo apt install -y nfs-common gocryptfs fuse3
+sudo mkdir -p /mnt/<whatever-you-want>
+```
 
-> TBA
+- Modify `/etc/fstab` with this info:
+
+```txt
+<host-ip>:<host-share> /mnt/<as-above> nfs4 rw,_netdev,noatime,nofail,nfsvers=4.2,hard,timeo=600,retrans=2 0 0
+```
+
+- On the VM, run:
+
+```sh
+sudo mount -a
+sudo mkdir -p /mnt/<as-above>/cipher /mnt/decrypted
+sudo chmod 700 /mnt/<as-above>/cipher
+# you don't need to remember this passphrase:
+sudo gocryptfs -init /mnt<as-above>/cipher
+sudo install -d -m 0700 /etc/gocryptfs
+sudo install -m 0400 /dev/null /etc/gocryptfs/crypt.pass
+sudo -e /etc/gocryptfs/crypt.pass
+```
+
+- Put the passphrase on the first line.
+- Create `/etc/systemd/system/gocryptfs-crypt.service`:
+
+```txt
+[Unit]
+Description=gocryptfs encrypted share
+RequiresMountsFor=/mnt/unraid-crypt
+After=network-online.target
+Wants=network-online.target
+Before=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/gocryptfs -fg -noxattr -allow_other -passfile=/etc/gocryptfs/crypt.pass /mnt/unraid-crypt/cipher /mnt/decrypted
+ExecStop=-/usr/bin/fusermount3 -u /mnt/decrypted
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+- Run:
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now gocryptfs-crypt.service
+sudo systemctl edit docker.service
+```
+
+- Add:
+
+```txt
+[Unit]
+Requires=gocryptfs-crypt.service
+After=gocryptfs-crypt.service
+```
+
+This forces Docker to wait for the mount to be ready.
+
+- (Optional) To restart the Docker service, run:
+
+```sh
+sudo systemctl restart docker
+```
+
+Otherwise, you can simply restart the VM.
+
+### (Optional) Using this from Docker
+
+This is more of a reminder of what to do to ensure you can use this in Docker deployments.
+
+- Create the app directory in the decrypted mount.
+
+```sh
+sudo mkdir -p /mnt/decrypted/<app>
+```
+
+- Set its owner to the container's user.
+
+```sh
+sudo chown -R <uid>:<gid> /mnt/decrypted/<app>
+```
+
+- Bind mount as usual.
+  - Never use `/mnt/unraid-crypt/cipher` mounts with Docker.
+  - Don't run `gocryptfs` inside a container.
