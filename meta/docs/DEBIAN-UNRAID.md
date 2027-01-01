@@ -119,29 +119,25 @@ ssh -i user@<server_ip>
 - Run this script:
 
 ```sh
-# Set default port from 22 to 5022.
-sudo sed -i -E 's/^#?Port .*/Port 5022/' /etc/ssh/sshd_config
-# Install ufw and allow 80, 443, and 5022.
+# Install ufw and allow 5022.
 sudo apt update
 sudo apt install --yes ufw
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
-sudo ufw allow 80/tcp
-sudo ufw allow 443/tcp
 sudo ufw allow 5022/tcp
-# Remove root login, passworded auth.
+sudo ufw --force enable
+
+# Set port 5022 and remove root login, passworded auth.
 sudo tee /etc/ssh/sshd_config.d/00-hardening.conf >/dev/null <<'EOF'
+Port 5022
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin no
 EOF
-```
 
-- Restart the SSH server and enable the new firewall rules:
-
-```sh
+# Validate and apply.
+sudo sshd -t
 sudo systemctl restart ssh
-sudo ufw enable
 ```
 
 - Verify the changes.
@@ -156,21 +152,17 @@ sudo ufw status
 ...should be:
 
 ```txt
-port 5022
-permitrootlogin no
-passwordauthentication no
-kbdinteractiveauthentication no
-LISTEN 0      128          0.0.0.0:5022      0.0.0.0:*    users:(("sshd",pid=2272,fd=6))
-LISTEN 0      128             [::]:5022         [::]:*    users:(("sshd",pid=2272,fd=7))
+Port 5022
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+LISTEN 0      128          0.0.0.0:5022      0.0.0.0:*    users:(("sshd",pid=6839,fd=6))
+LISTEN 0      128             [::]:5022         [::]:*    users:(("sshd",pid=6839,fd=7))
 Status: active
 
 To                         Action      From
 --                         ------      ----
-80/tcp                     ALLOW       Anywhere
-443/tcp                    ALLOW       Anywhere
 5022/tcp                   ALLOW       Anywhere
-80/tcp (v6)                ALLOW       Anywhere (v6)
-443/tcp (v6)               ALLOW       Anywhere (v6)
 5022/tcp (v6)              ALLOW       Anywhere (v6)
 ```
 
@@ -226,31 +218,18 @@ sudo apt update
 sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 ```
 
-- Install Dockhand and Watchtower.
+- Install Dockhand and Caddy.
 
 Add a new `docker-compose.yml` file somewhere. I recommend `/srv/dockhand/docker-compose.yml`. You
 will need to set `/srv` to be owned by the main `user` user, too.
 
 ```sh
 sudo chown -R 1000:1000 /srv/
-mkdir -p /srv/dockhand/data
-vi /srv/dockhand/docker-compose.yml
+mkdir -p /srv/dockhand/data /srv/caddy/data
 ```
 
-In that file, write:
-
-```yaml
-services:
-  dockhand:
-    image: fnsys/dockhand:latest
-    container_name: dockhand
-    restart: unless-stopped
-    ports:
-      - "3000:3000"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - /srv/dockhand/data:/app/data
-```
+You'll need to copy the exact configurations for both from other installations, as well as any
+certificates needed.
 
 ## (Optional) Add encrypted array share
 
